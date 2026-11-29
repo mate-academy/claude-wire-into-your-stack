@@ -4,8 +4,7 @@
       "mcp__docs__read_text_file"
     ],
     "ask": [
-      "Edit(eslint.config.js)",
-      "Write(eslint.config.js)"
+      "Edit(eslint.config.js)"
     ]
   },
   "hooks": {

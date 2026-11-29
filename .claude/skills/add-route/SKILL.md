@@ -1,6 +1,6 @@
 ---
 name: add-route
-description: Use when adding, changing, or removing an HTTP endpoint or resource route in this Express API (files under routes/, or mounting in server.js). Covers the project's router layout, db/store.js data access, 400/404 error handling, the { "error": "message" } shape, supertest tests, and docs/api.md. Do not use for changes to db/store.js internals, CI, or lint config.
+description: Use whenever the user asks to add, create, change, or remove an API endpoint or route, such as "add a DELETE /users/:id endpoint", "new GET route for orders", or "update the PUT handler", in this Express API. Applies to files under routes/ and mounting in server.js. Covers the project's router layout, db/store.js data access, 400/404 error handling, the { "error": "message" } shape, supertest tests, and docs/api.md. Do not use for changes to db/store.js internals, CI, or lint config.
 ---
 
 # Adding or changing a route in the Course API

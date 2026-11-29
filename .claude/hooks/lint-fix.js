@@ -20,7 +20,7 @@ process.stdin.on('end', () => {
   try {
     execFileSync(
       process.execPath,
-      [require.resolve('eslint/bin/eslint.js', { paths: [root] }), '--fix', filePath],
+      [path.join(root, 'node_modules', 'eslint', 'bin', 'eslint.js'), '--fix', filePath],
       { cwd: root, stdio: 'inherit' },
     );
   } catch (err) {
