@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__docs__read_text_file"
+    ],
+    "ask": [
+      "Edit(eslint.config.js)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-fix.js\""
+          }
+        ]
+      }
+    ]
+  }
+}
