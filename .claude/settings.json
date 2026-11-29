@@ -1,9 +1,11 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm test)",
-      "Bash(npm run lint)",
       "mcp__docs__read_text_file"
+    ],
+    "ask": [
+      "Edit(eslint.config.js)",
+      "Write(eslint.config.js)"
     ]
   },
   "hooks": {
@@ -13,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node .claude/hooks/lint-fix.js"
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-fix.js\""
           }
         ]
       }
