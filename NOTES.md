@@ -24,6 +24,6 @@ PostToolUse and not PreToolUse because you can't lint code that hasn't been writ
 
 ## Headless run
 ```
-claude -p "Run the tests and the linter, then tell me in three lines whether both pass and what fails if not. Don't edit any files." --allowedTools "Bash(npm test:*)" "Bash(npm run lint:*)"
+claude -p "Run the tests and the linter, then tell me in three lines whether both pass and what fails if not. Don't edit any files." --allowedTools "Bash(npm test)" "Bash(npm run lint)"
 ```
-It's a health check I'd happily run with nobody watching. It's allowed only `npm test` and `npm run lint`. No Edit, no Write, no git, no other shell commands, so even if it decided to "fix" something it couldn't, and there's no way for it to push. The deny rules I added in `.claude/settings.json` (reading `.env`, force-push, `rm -rf`) still apply on top of that.
+It's a health check I'd happily run with nobody watching. It's allowed exactly `npm test` and `npm run lint`, written as exact command patterns so they match those two commands and nothing longer (`npm test -- --something` or `npm run lint --fix` would still need approval). No Edit, no Write, no git, no other shell commands, so even if it decided to "fix" something it couldn't, and there's no way for it to push. The deny rules I added in `.claude/settings.json` (reading `.env`, force-push, `rm -rf`) still apply on top of that.
