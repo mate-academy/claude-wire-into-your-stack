@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": ["mcp__fetch__fetch"]
+  },
+  "enabledMcpjsonServers": ["fetch"],
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint-edited.js\""
+          }
+        ]
+      }
+    ]
+  }
+}
