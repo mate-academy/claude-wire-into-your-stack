@@ -3,7 +3,7 @@
 ## Server: Context7
 I connected Context7 at project scope, so it's in the committed `.mcp.json`. It pulls current docs for the libraries this repo actually uses: Express 4, supertest, node:test and ESLint 9's flat config. That matters more than it sounds. Claude's memory of Express mixes up 4 and 5, and node:test is new enough that it sometimes reaches for Jest-style APIs that don't exist. With Context7 it can check instead of guessing. It needs no API key, so there's no secret to keep out of the file.
 
-Two small decisions in `.mcp.json`: the version is pinned (`@upstash/context7-mcp@4.9.1`) so everyone runs the same thing and an update can't change behaviour under us, and it starts through `cmd /c npx` because I'm on Windows and plain `npx` doesn't launch from Claude Code there.
+Two small decisions in `.mcp.json`: the version is pinned (`@upstash/context7-mcp@4.9.1`) so everyone runs the same thing and an update can't change behaviour under us, and it starts with plain `npx` so it works on Windows, macOS and Linux. My first version used `cmd /c npx`, which only exists on Windows. If plain `npx` ever won't start on a Windows machine, the fix belongs in that person's local-scope config, not in the shared file.
 
 The permission rule allows exactly its two tools, `mcp__context7__resolve-library-id` and `mcp__context7__query-docs`. Both are read-only lookups, I checked that against the server's own tool list rather than trusting a blog post. I didn't allow the whole server with a wildcard, so if a future version adds a tool, Claude has to ask before using it.
 
@@ -18,9 +18,9 @@ For the description I named the exact kind of request with real examples ("add D
 It's worth a shortcut because it's the same long prompt every time and I'd skip half the checklist typing it by hand. It's read-only on purpose: its `allowed-tools` only cover git diff/status, npm test and lint, and the prompt says not to touch files.
 
 ## Hook: lint every edited file
-It reacts rather than prevents: `PostToolUse`, matcher `Edit|Write|MultiEdit`, command `node "$CLAUDE_PROJECT_DIR/.claude/hooks/lint-edited-file.js"`. After Claude edits a `.js` file it runs ESLint on just that file. If there are errors it exits with code 2, which sends the ESLint report back to Claude so it has to fix it before carrying on.
+It reacts rather than prevents: `PostToolUse`, matcher `Edit|Write|MultiEdit`, command `node "$CLAUDE_PROJECT_DIR/.claude/hooks/lint-edited-file.js"`. After Claude edits a `.js` file it runs ESLint on just that file. If there are errors it exits with code 2, which sends the ESLint report back to Claude. To be clear about what that does and doesn't do: the edit has already happened by then, so it doesn't block or undo anything, and it doesn't guarantee a fix either. It reports the problems straight after the edit so Claude sees them and can fix them in the same turn instead of me finding out in CI. If ESLint itself can't run (not installed, broken config) that's reported as an error too, so a broken lint setup can't quietly skip the check.
 
-PostToolUse and not PreToolUse because you can't lint code that hasn't been written yet. And lint is a real gate here (CI runs lint before tests), so catching it at the moment of the edit is much cheaper than finding out after a push. I tested the script by feeding it a file using an undefined variable: it blocked with exit 2 and the ESLint message. A clean file passes through silently.
+PostToolUse and not PreToolUse because you can't lint code that hasn't been written yet. And lint is a real gate here (CI runs lint before tests), so catching it at the moment of the edit is much cheaper than finding out after a push. I tested the script by feeding it a file using an undefined variable: it exited 2 and Claude got the ESLint message. A clean file passes through silently.
 
 ## Headless run
 ```
