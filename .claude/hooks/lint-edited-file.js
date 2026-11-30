@@ -29,8 +29,13 @@ process.stdin.on("end", () => {
     process.stderr.write(`ESLint found problems in ${filePath}. Fix them before continuing:\n${result.stdout}`);
     process.exit(2);
   }
-  if (result.status !== 0) {
-    process.stderr.write("Lint hook skipped: ESLint isn't installed. Run npm install.\n");
+  if (result.error || result.status !== 0) {
+    // Exit code 2 from ESLint means it couldn't run (bad config, missing
+    // package...). Treat that as a failure too, so a broken lint setup can't
+    // quietly let unchecked code through.
+    const reason = result.error ? result.error.message : `${result.stderr || result.stdout}`.trim();
+    process.stderr.write(`Lint hook could not check ${filePath} (ESLint exit ${result.status}). Run npm install, then fix ESLint:\n${reason}\n`);
+    process.exit(2);
   }
   process.exit(0);
 });
