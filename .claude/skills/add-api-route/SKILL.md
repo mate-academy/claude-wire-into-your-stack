@@ -1,6 +1,6 @@
 ---
 name: add-api-route
-description: Use when adding, changing or removing an HTTP endpoint in this Express API (a route handler in routes/*.js), for example "add DELETE /users/:id", "add a PATCH route", "add a new resource like /notes". Covers the store function, the route, the error format, the tests and docs/api.md together. Not for changes that only touch tests, docs, config or CLAUDE.md.
+description: 'Use when adding, changing or removing an HTTP endpoint in this Express API (a route handler in routes/*.js), for example "add DELETE /users/:id", "add a PATCH route", "add a new resource like /notes". Covers the store function, the route, the error format, the tests and docs/api.md together. Not for changes that only touch tests, docs, config or CLAUDE.md.'
 ---
 
 # Adding or changing an API route
