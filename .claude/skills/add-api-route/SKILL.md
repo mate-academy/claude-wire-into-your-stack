@@ -11,6 +11,7 @@ Every endpoint here is built the same way. Follow these steps in order.
 - Add or change a function in `db/store.js` and export it. Routes never hold or touch data directly.
 - Name it like the existing ones (`listUsers`, `getUser`, `createUser`, `updateUser`): verb + resource.
 - Return the item, or `undefined` when it isn't found, so the route decides the status code.
+- For a delete, add `deleteUser(id)` (verb + resource) that removes the record and returns `true`, or `false` if no record had that id.
 
 ## 2. The route
 - Existing resource: add the handler to its file in `routes/`. New resource: new file `routes/<resource>.js` exporting an Express router, plus one `app.use('/<resource>', ...)` line in `server.js`.
@@ -28,5 +29,9 @@ Every endpoint here is built the same way. Follow these steps in order.
 ## 4. Docs
 - Add or update the endpoint in `docs/api.md`, in the same format as the others (method + path heading, what it returns, the error cases).
 
-## 5. Check
+## 5. Removing things
+- **A DELETE endpoint** (deleting a record): store function as in step 1, then the route returns `404` with `{ error: 'User not found' }` when the store returns `false`, and `204` with no body when it worked. Test the `204`, a follow-up `GET` of the same id returning `404`, and `404` for an id that never existed. Document it in `docs/api.md`.
+- **Retiring an endpoint** (taking a route out of the API): delete its handler from the route file, delete the store function if nothing else calls it, delete its tests, and delete its section in `docs/api.md`. If it was the last route in a file, delete the file and its `app.use` line in `server.js`. Search for the path and the store function name afterwards so nothing still points at them.
+
+## 6. Check
 - `npm test` and `npm run lint` must both pass before you call it done.
