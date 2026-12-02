@@ -24,6 +24,13 @@ which writes to the project-level `.mcp.json` (checked into git) rather than
 user/local config, so the whole team gets the same server automatically when
 they open this repo in Claude Code.
 
+**Permission:** `.claude/settings.json` sets
+`permissions.allow: ["mcp__fetch__fetch_url"]`, allow-listing only that one
+tool from the server. `fetch-mcp` exposes a single tool, `fetch_url` (fetch a
+URL and return it as Markdown/text/image), so this rule is also the full
+extent of what the server may do — it can't do anything beyond fetching and
+converting a given URL.
+
 ## Project skill: `add-route`
 
 Added `.claude/skills/add-route/SKILL.md`, encoding this repo's established
@@ -35,10 +42,10 @@ with `store.reset()` in `beforeEach`.
 **Trigger check:** confirmed the skill auto-invokes without being named. Gave
 the plain request "Add a new `/tasks` resource to the API — list all tasks,
 get one by id, and create a task with a `title` field. Include tests." (no
-mention of the skill) and it fired automatically based on its description,
-before any route code was written. The resulting `routes/tasks.js`,
-`db/store.js` additions, and `tests/tasks.test.js` followed the skill's
-conventions; `npm run lint` and `npm test` both pass (9/9 tests).
+mention of the skill), and it fired automatically based on its description,
+before any route code was written — the implementation it produced followed
+the skill's conventions and passed lint/tests. That app change was discarded
+afterward since it was only a trigger test, not part of this PR's scope.
 
 ## Custom command: `/commit-and-push`
 
