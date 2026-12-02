@@ -3,6 +3,8 @@
 
 let users = [];
 let nextId = 1;
+let tasks = [];
+let nextTaskId = 1;
 
 function seed() {
   users = [
@@ -10,6 +12,12 @@ function seed() {
     { id: 2, name: 'Alan Turing', email: 'alan@example.com' },
   ];
   nextId = 3;
+
+  tasks = [
+    { id: 1, title: 'Write tests' },
+    { id: 2, title: 'Ship it' },
+  ];
+  nextTaskId = 3;
 }
 seed();
 
@@ -36,9 +44,33 @@ function updateUser(id, fields) {
   return user;
 }
 
+function listTasks() {
+  return tasks;
+}
+
+function getTask(id) {
+  return tasks.find((task) => task.id === id);
+}
+
+function createTask({ title }) {
+  const task = { id: nextTaskId, title };
+  nextTaskId += 1;
+  tasks.push(task);
+  return task;
+}
+
 // Reset to the seed data. Used by the tests so each one starts clean.
 function reset() {
   seed();
 }
 
-module.exports = { listUsers, getUser, createUser, updateUser, reset };
+module.exports = {
+  listUsers,
+  getUser,
+  createUser,
+  updateUser,
+  listTasks,
+  getTask,
+  createTask,
+  reset,
+};
