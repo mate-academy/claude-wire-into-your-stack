@@ -39,3 +39,26 @@ mention of the skill) and it fired automatically based on its description,
 before any route code was written. The resulting `routes/tasks.js`,
 `db/store.js` additions, and `tests/tasks.test.js` followed the skill's
 conventions; `npm run lint` and `npm test` both pass (9/9 tests).
+
+## Custom command: `/commit-and-push`
+
+Added `.claude/commands/commit-and-push.md`. It's worth a shortcut because
+"stage, write a Conventional Commits message per the global git rules, push,
+handle no-upstream/no-changes" is a multi-step sequence I was repeating
+verbatim on every request — a command collapses that into one invocation
+with a fixed, reviewed procedure instead of re-deriving it each time.
+
+## Hook: ESLint auto-fix on edit
+
+Added a `PostToolUse` hook (`.claude/settings.json`) on the `Write|Edit`
+matcher: after Claude writes or edits a file, it runs `npx eslint --fix` on
+that file if it's `.js` (this project has no Prettier, so ESLint's `--fix` is
+the only formatter available). It's purely reactive — it cleans up after an
+edit already happened, it doesn't block or approve anything beforehand.
+
+## Headless run, locked down
+
+Ran `claude -p "Summarize in one sentence what db/store.js does." --allowedTools "Read" --disallowedTools "Write,Edit,Bash"`
+— a non-interactive, single-prompt invocation. Locked down to `Read` only
+(no `Write`/`Edit`/`Bash`), so the run could inspect the file but had no
+ability to change anything or execute shell commands.
