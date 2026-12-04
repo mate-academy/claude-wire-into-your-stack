@@ -15,6 +15,10 @@ module.exports = [
       },
     },
     rules: {
+      // Style standard (formerly .prettierrc): single quotes, semicolons, trailing commas.
+      quotes: ['error', 'single', { avoidEscape: true }],
+      semi: ['error', 'always'],
+      'comma-dangle': ['error', 'always-multiline'],
       'no-unused-vars': ['warn', { argsIgnorePattern: '^(req|res|next)$' }],
     },
   },
