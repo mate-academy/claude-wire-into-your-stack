@@ -12,6 +12,21 @@ Branch: `add-fetch-mcp-server` (fork: `smtoff/claude-wire-into-your-stack`). PR:
 6. **File-list hook.** PostToolUse on `Write|Edit|MultiEdit|NotebookEdit|Bash` (`.claude/hooks/check-file-manifest.js`). Compares file paths (not contents) with `.claude/file-manifest.txt` and reports added or missing files.
 7. **Commits pushed** to `add-fetch-mcp-server`: `4483aa0`, `e11eb83`, `98b114e`, `3f63d3d`, `c9d11e8`.
 8. **PR #1 title and description** updated to cover all of the above.
+9. **Automatic running of Claude** 
+   1. claude -p 'list the 5 biggest files in this project'  --allowedTools "find"
+   2. Output ----- The 5 largest files in the project (excluding `.git`), by size in bytes:
+      
+      | #   | Size    | File                  |
+      | --- | ------- | --------------------- |
+      | 1   | 2,039 B | `README.md`           |
+      | 2   | 1,500 B | `notes.js`            |
+      | 3   | 990 B   | `lib/store.js`        |
+      | 4   | 729 B   | `tests/notes.test.js` |
+      | 5   | 291 B   | `package.json`        |
+      
+      The project is small, so every file is under 2.1 KB.
+      
+      
 
 ## Things to know
 
