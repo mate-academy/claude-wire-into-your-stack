@@ -1,6 +1,6 @@
 ---
 name: add-api-route
-description: Use when adding or changing an HTTP endpoint or resource in this Express API (e.g. "add a DELETE /users/:id", "add a /posts resource", "new route for X"). Applies the project's route conventions - one router file per resource, data access only via db/store.js, input validation with 400, missing records with 404, JSON errors shaped { "error": "message" }, and matching tests. Not for general questions, docs, or non-route code.
+description: ALWAYS use this skill before writing or editing any endpoint, route, or resource in this Express API - any request like "add DELETE /users/:id", "add an endpoint", "new route", "add a /posts resource", "add PATCH", "handle 404/400 in a route", or any change to routes/*.js, db/store.js, or server.js route mounting. Defines the project's required route conventions - one router file per resource, data access only via db/store.js, 400 on bad input, 404 on missing record, JSON errors shaped { "error": "message" }, and matching tests in tests/. Not for general questions, docs, README, or non-route code.
 ---
 
 # Adding or changing an API route
