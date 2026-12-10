@@ -1,0 +1,16 @@
+# Notes: wiring Claude Code into this project
+
+## MCP server
+I connected the official filesystem MCP server as `docs` in `.mcp.json`, scoped to `./docs` only. `docs/api.md` is the API reference that every endpoint change has to update, so this gives Claude a narrow, purpose-built way into the docs and nothing else. The permission rule in `.claude/settings.json` pre-approves just two read tools, `mcp__docs__read_text_file` and `mcp__docs__list_directory`. Any write or move through the server still asks first. I used it to list `docs/` and read the top of `api.md`, and neither call needed approval.
+
+## Skill
+`add-api-endpoint` captures the steps every endpoint goes through here: a store helper in `db/store.js`, a route file that returns `{ "error": "message" }` with 400/404, mounting in `server.js`, a `node:test` + supertest test file, the `docs/api.md` entry, then test and lint. The description starts with "Use when adding or changing an HTTP endpoint" and names the words a request would contain (GET/POST/PUT/PATCH/DELETE, `/users`, a new resource under `routes/`). It lists what the skill covers so Claude can see it matches, and ends with a "Not for" line so it stays quiet on test-only, lint, CI, docs or config changes. To confirm it fires, I gave a headless run a request that didn't name the skill ("Add a DELETE endpoint for users…"). Its first action was `Skill(add-api-endpoint)`.
+
+## Command
+`/review-conventions` checks the branch's diff against the 8 project rules (route files, store-only data access, validation, error format, status codes, tests, docs, passing checks) and returns a pass/fail table. It's worth a shortcut because it's the same long prompt before every merge. As a command it runs identically each time, takes an optional base ref, and its `allowed-tools` frontmatter keeps it read-only.
+
+## Hook
+A `PreToolUse` hook on `Bash|PowerShell` runs `.claude/hooks/guard-git-push.js`. It **prevents** rather than reacts: plain force pushes (`--force`, `-f`, `+refspec`) and pushes to `main`/`master` are blocked before they run (exit code 2), while `--force-with-lease` and pushes to feature branches still go through. I chose this over an auto-formatter because the project has no formatter to run, and a push can't be undone after the fact. I triggered it on purpose with dry-run pushes through both shells, and both were blocked.
+
+## Headless run
+I ran `claude -p "/review-conventions"` with `--allowedTools` limited to `Bash(git diff:*)`, `Bash(git status:*)`, `Bash(npm test)`, `Bash(npm run lint)`, `Read`, `Grep` and `Glob`. That means no edits, no general shell, and no push or commit. I also set `--permission-mode default`, `--strict-mcp-config` (no MCP servers), `--max-turns 15` and `--output-format json`. It returned "Ready to merge". Two compound commands (a `cat` loop, and `npm test | tail`) were denied, and Claude fell back to `Read` and plain `npm test`/`npm run lint`. On Windows Git Bash it also needs `MSYS_NO_PATHCONV=1`, or the leading `/` of the command gets rewritten into a file path.
