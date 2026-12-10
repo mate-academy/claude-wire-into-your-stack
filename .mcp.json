@@ -3,10 +3,7 @@
     "docs": {
       "type": "stdio",
       "command": "node",
-      "args": [
-        "node_modules/@modelcontextprotocol/server-filesystem/dist/index.js",
-        "./docs"
-      ],
+      "args": [".claude/mcp/docs-server.js"],
       "env": {}
     }
   }

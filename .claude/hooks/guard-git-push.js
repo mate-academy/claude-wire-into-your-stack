@@ -95,11 +95,16 @@ function isForceOption(option) {
   return /^-[a-zA-Z]*f[a-zA-Z]*$/.test(option);
 }
 
-/** Return the remote branch a refspec updates: the part after ':' or the whole ref. */
+/**
+ * Return the remote branch a refspec updates. That is the part after ':',
+ * or the source when the destination is omitted (`main` or `main:`).
+ */
 function refspecTarget(refspec) {
   const ref = refspec.replace(/^\+/, '');
-  const dst = ref.includes(':') ? ref.slice(ref.lastIndexOf(':') + 1) : ref;
-  return dst.replace(/^refs\/heads\//, '');
+  const colon = ref.lastIndexOf(':');
+  const src = colon === -1 ? ref : ref.slice(0, colon);
+  const dst = colon === -1 ? '' : ref.slice(colon + 1);
+  return (dst || src).replace(/^refs\/heads\//, '');
 }
 
 /** Return the reason a single command must be blocked, or null if it is allowed. */
@@ -158,9 +163,4 @@ async function main() {
   process.exit(0);
 }
 
-module.exports = { checkCommand };
-
-// Run as a hook only when executed directly, so tests can require it.
-if (require.main === module) {
-  main();
-}
+main();
