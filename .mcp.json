@@ -2,12 +2,9 @@
   "mcpServers": {
     "docs": {
       "type": "stdio",
-      "command": "cmd",
+      "command": "node",
       "args": [
-        "/c",
-        "npx",
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
+        "node_modules/@modelcontextprotocol/server-filesystem/dist/index.js",
         "./docs"
       ],
       "env": {}
