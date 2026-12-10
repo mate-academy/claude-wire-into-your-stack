@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "docs": {
+      "type": "stdio",
+      "command": "node",
+      "args": [".claude/mcp/docs-server.js"],
+      "env": {}
+    }
+  }
+}
