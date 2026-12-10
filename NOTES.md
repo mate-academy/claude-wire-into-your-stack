@@ -23,3 +23,6 @@ Everything is committed on the `add-endpoint-skill` branch:
 | Skill | `.claude/skills/add-api-endpoint/SKILL.md` | `bc1efa8` |
 | Command | `.claude/commands/review-conventions.md` | `a9dfe4b` |
 | Server, permission rule, hook, notes | `.mcp.json`, `.claude/settings.json`, `.claude/hooks/guard-git-push.js`, `NOTES.md` | `dcf4e1b` |
+
+## Fresh-checkout check
+Before opening the PR I cloned the pushed branch into an empty folder, ran `npm ci`, and repeated all three checks headless. The skill fired on an unnamed "add a DELETE endpoint" request, `/review-conventions` returned "Ready to merge", and the hook blocked `git push --dry-run origin main`. One thing to know: until someone accepts Claude Code's trust dialog for a new checkout, it ignores the `permissions.allow` entries in `.claude/settings.json`. So the docs-server permission rule takes effect only after the first interactive start. The hook ran either way.
