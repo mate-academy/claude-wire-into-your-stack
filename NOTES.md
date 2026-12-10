@@ -14,3 +14,12 @@ A `PreToolUse` hook on `Bash|PowerShell` runs `.claude/hooks/guard-git-push.js`.
 
 ## Headless run
 I ran `claude -p "/review-conventions"` with `--allowedTools` limited to `Bash(git diff:*)`, `Bash(git status:*)`, `Bash(npm test)`, `Bash(npm run lint)`, `Read`, `Grep` and `Glob`. That means no edits, no general shell, and no push or commit. I also set `--permission-mode default`, `--strict-mcp-config` (no MCP servers), `--max-turns 15` and `--output-format json`. It returned "Ready to merge". Two compound commands (a `cat` loop, and `npm test | tail`) were denied, and Claude fell back to `Read` and plain `npm test`/`npm run lint`. On Windows Git Bash it also needs `MSYS_NO_PATHCONV=1`, or the leading `/` of the command gets rewritten into a file path.
+
+## Where it's committed
+Everything is committed on the `add-endpoint-skill` branch:
+
+| Piece | Files | Commit |
+|---|---|---|
+| Skill | `.claude/skills/add-api-endpoint/SKILL.md` | `bc1efa8` |
+| Command | `.claude/commands/review-conventions.md` | `a9dfe4b` |
+| Server, permission rule, hook, notes | `.mcp.json`, `.claude/settings.json`, `.claude/hooks/guard-git-push.js`, `NOTES.md` | `dcf4e1b` |
