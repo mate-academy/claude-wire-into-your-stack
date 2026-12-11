@@ -149,3 +149,41 @@ Hooks have no `description` field. An unknown key could make Claude Code ignore 
 - ESLint 9's recommended rules no longer include style rules such as semicolons, quotes or indentation. So `--fix` applies fixes like removing a double negation (`!!x` → `x`) rather than reflowing layout. For full formatting, Prettier could be added later and run from the same hook.
 - It needs `npm install` to have been run; without it the hook does nothing.
 - To review or turn it off: `/hooks`.
+
+## Headless run: error-response audit
+
+### What did you run headless?
+I ran Claude Code in **headless (print) mode** with `claude -p`. It ran the whole task without the interactive UI and printed the answer to stdout:
+
+```bash
+claude -p "Using the error-response skill's rules, list every error response in routes/ and server.js. \
+Return only a JSON array of objects: {endpoint, status, body, file, line, follows_convention, note}. No prose." \
+  --permission-mode dontAsk \
+  --allowedTools "Read" "Grep" "Glob" "Skill(error-response)" \
+  --output-format json \
+  --max-turns 10 \
+  | jq -r '.result'
+```
+
+- **The task:** a read-only **audit of error responses**. Claude checks every `res.status(...)` error in `routes/` and `server.js` against the rules in the `error-response` skill, which are the same rules written up above.
+- **Machine-readable output:** the prompt asks for **a JSON array only, no prose**. Each object has a fixed set of fields: `endpoint`, `status`, `body`, `file`, `line`, `follows_convention` (true/false) and `note`. That makes the result easy to pipe into `jq`, a script or a CI check, rather than something only a person can read.
+- **Using the project's own setup:** the run loads the committed skill, so the audit uses the same conventions as interactive sessions. Nothing about the rules is repeated in the prompt.
+- **`--output-format json` + `jq -r '.result'`:** with JSON output, Claude Code wraps its answer in an envelope that also holds metadata such as the session id, cost, number of turns and whether it ended in an error. `jq -r '.result'` pulls out only Claude's final answer, which is the JSON array.
+
+### What did you lock down?
+A headless run has no one watching to approve tool calls, so the limits have to be set before it starts:
+
+| Flag | What it locks down |
+| --- | --- |
+| `--permission-mode dontAsk` | **Never prompt.** A tool call that isn't pre-approved is **denied automatically** instead of waiting for an answer that will never come. The run can't hang, and it can't do anything it wasn't allowed to do in advance. |
+| `--allowedTools "Read" "Grep" "Glob"` | **Read-only access.** Claude can read and search files but has no `Edit`, `Write` or `Bash`, so it can't change files, run commands, install packages or commit. |
+| `"Skill(error-response)"` | **One skill only.** Exactly this project skill may be loaded, not every skill that is available. |
+| `--max-turns 10` | **Bounded run.** Caps the number of agent turns, which limits time and cost and stops a runaway loop. The audit only touches a few files, so 10 turns is enough. |
+| Prompt: "Return only a JSON array… No prose." | **Output contract.** Pins the format so whatever reads the output gets the same structure every time. |
+
+Together these make the run **safe to run unattended**, for example in CI or a pre-commit script. In the worst case it reads files in the repo and prints a wrong report. It can't change anything.
+
+What the flags *don't* lock down:
+- **Project settings still apply.** `--allowedTools` is added to the rules in `.claude/settings.json`, not used in place of them. That file pre-approves `mcp__fetch__fetch`, so the headless run could still fetch URLs (read-only, but a way out to the network). To close it, add `--disallowedTools "mcp__fetch__fetch"`: deny rules beat allow rules.
+- **The output isn't checked.** The JSON format is only requested in the prompt, not enforced. If the model wraps the array in a code fence or adds a sentence, `.result` won't parse. A CI step should check it first, e.g. `... | jq -r '.result' | jq -e 'type == "array"'`, and should also check the envelope's `is_error` field.
+- **Hooks don't come into play.** The auto-format `PostToolUse` hook only fires on `Write|Edit`, and neither tool is allowed here, so it never runs.
