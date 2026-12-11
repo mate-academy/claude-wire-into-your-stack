@@ -24,3 +24,34 @@ This is an Express API built with Node's built-in test runner and ESLint. The fe
 - It is **read-only** in effect: the tool only retrieves a URL and returns its content. It doesn't edit files, run commands or change anything in the project. Other tools still prompt as usual.
 - Because it lives in the committed `.claude/settings.json`, the rule applies to the whole team. Personal overrides go in `.claude/settings.local.json`, which is gitignored.
 - Caveats: the rule doesn't limit which URLs can be fetched, and that includes localhost and internal network addresses. Fetched page content is untrusted input, not instructions.
+
+## Project skill: `error-response`
+
+### What repeated way of working did your skill capture?
+The skill lives in `.claude/skills/error-response/SKILL.md`. It writes down the rules for error responses that every route in this API already follows, so Claude follows them too when it adds or changes a route. Before this, the rules were spread across `CLAUDE.md`, `docs/api.md` and the existing code in `routes/users.js`. The skill collects them in one place:
+
+- **One shape:** every error is `return res.status(<code>).json({ error: '<message>' })`. There are no other keys and no plain-text or HTML bodies, and the handler always uses `return` so it stops there.
+- **Status codes:** check the input first and return `400` before calling `db/store.js`. Return `404` when the store gives back `undefined`. The store never sends responses itself.
+- **Message wording,** matching the existing messages:
+  - `'User not found'` for a missing record
+  - `'name and email are required'` when every field is needed
+  - `'name or email is required'` when at least one is needed
+  - lowercase start unless the message begins with a resource name, no trailing period, and no stack traces or internal details
+- **Tests:** every error path gets a `node:test` + `supertest` test that checks both the status code and the body. Today's tests only check status codes.
+- **Checklist:** a short list to go through, ending with `npm test` and `npm run lint`.
+
+I didn't invent new rules. The skill only writes down what the code already does, so new routes stay consistent with `routes/users.js`. Reviewing the project against these rules also showed where it doesn't follow them yet:
+- unknown routes and malformed JSON get Express's default HTML error pages
+- non-numeric ids return `404` instead of `400`
+- `POST` and `PUT` bodies have no type checks
+
+### How did you word the description so it fires?
+Claude decides whether to load a skill mostly from its `description`, so the description is written to match the words that come up in real requests:
+
+> Formats error responses in this Express API in the project's standard shape — `res.status(<code>).json({ error: '<message>' })` — with the right status code (400 for bad input, 404 for a missing record) and consistent message wording. Use when adding or changing a route in routes/, adding input validation, handling a record that doesn't exist, reviewing or fixing an inconsistent error response, or writing tests that check error status codes and bodies.
+
+- **What it does comes first:** the description opens with a verb and an object, "Formats error responses", so it's immediately clear what the skill is for.
+- **Words that match how people ask:** it names the actual code pattern, `res.status(...).json({ error })`, plus the status codes `400` and `404` and the phrases "bad input" and "missing record". Those are the words that show up in requests and in the code.
+- **"Use when…" lists real situations:** adding or changing a route in `routes/`, adding validation, handling a record that doesn't exist, fixing inconsistent errors, and writing tests for error paths. Many tasks touch errors without saying "error response", so the description lists those everyday tasks as well.
+- **Narrow scope:** "in this Express API" and `routes/` tie the skill to this project. That keeps it from firing for unrelated error-handling questions.
+- **Details stay in the body:** wording rules, examples and the checklist are in the body of `SKILL.md`. That body is only loaded when the skill fires, so the description can stay short.
