@@ -55,3 +55,44 @@ Claude decides whether to load a skill mostly from its `description`, so the des
 - **"Use when…" lists real situations:** adding or changing a route in `routes/`, adding validation, handling a record that doesn't exist, fixing inconsistent errors, and writing tests for error paths. Many tasks touch errors without saying "error response", so the description lists those everyday tasks as well.
 - **Narrow scope:** "in this Express API" and `routes/` tie the skill to this project. That keeps it from firing for unrelated error-handling questions.
 - **Details stay in the body:** wording rules, examples and the checklist are in the body of `SKILL.md`. That body is only loaded when the skill fires, so the description can stay short.
+
+## Custom command: `/summarize-changes`
+
+### What command did you add?
+I added `/summarize-changes`, defined in `.claude/commands/summarize-changes.md`. It summarizes what changed on the current branch compared with `main`, or with any ref you pass, e.g. `/summarize-changes HEAD~3`. The summary covers both commits on the branch and uncommitted or untracked work.
+
+Description:
+
+> Summarize what changed on the current branch, committed and uncommitted, compared with main (or a ref you pass), grouped by area of this Express API, with notable risks and follow-ups.
+
+The report always has the same four parts:
+1. **Overview:** what the changes do and why, in 1–3 sentences.
+2. **Changes by area,** using this project's layout:
+   - routes (`routes/`, `server.js`)
+   - data layer (`db/store.js`)
+   - tests
+   - docs
+   - Claude Code setup (`.claude/`, `.mcp.json`)
+   - tooling and CI
+3. **Commits:** the commit list, with uncommitted work shown separately.
+4. **Worth checking:**
+   - response-shape changes
+   - errors that don't use the `{ "error": "message" }` shape
+   - route code that keeps its own data instead of going through `db/store.js`
+   - new behaviour with no test
+   - permission or MCP changes
+   - secrets or local-only files about to be committed
+
+It is **read-only**: `allowed-tools` only lets it run `git status`, `diff`, `log`, `merge-base`, `rev-parse` and `branch`. Its instructions also tell it not to edit, stage, commit or push anything.
+
+### What makes it worth a shortcut?
+- **I ask for it often:** "what changed?" comes up before every commit, before every PR, when I come back to a branch, and when I write `NOTES.md`. That makes it worth turning into one short command instead of retyping the same request each time.
+- **The steps are always the same:** each time it means finding the merge base, reading the log, then reading both the committed and the uncommitted diffs. The command spells those steps out, so I don't forget the uncommitted part or compare against the wrong base.
+- **The output is always the same shape:** a fixed four-part report, grouped by this project's folders, is easier to scan and reuse than a different free-form answer each time. It also goes straight into commit messages, PR descriptions and these notes.
+- **It checks the project's own conventions:** "Worth checking" looks for this repo's rules from `CLAUDE.md` and the `error-response` skill, which a generic summary wouldn't look for:
+  - the error shape
+  - all data going through `db/store.js`
+  - `400`/`404` usage
+  - tests for new behaviour
+- **Safe to run anytime:** the `git` commands it is allowed to run don't ask for permission, and none of them can change the repo. That makes it fast and safe to run before any commit.
+- **Shared with the team:** it lives in `.claude/commands/` and is committed, so everyone on the project gets the same shortcut and the same report format.
