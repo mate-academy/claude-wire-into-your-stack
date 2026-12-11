@@ -210,3 +210,71 @@ The final command also denies `WebFetch` and `WebSearch` explicitly. That fallba
 #### Still worth knowing
 - **The output isn't checked.** The JSON format is only requested in the prompt, not enforced. If the model wraps the array in a code fence or adds a sentence, `.result` won't parse. This happened when I re-ran the final command: the array came back wrapped in a ```` ```json ```` fence. A CI step should check it first, e.g. `... | jq -r '.result' | jq -e 'type == "array"'`, and should also check the envelope's `is_error` field.
 - **Hooks don't come into play.** The auto-format `PostToolUse` hook only fires on `Write|Edit`, and neither tool is allowed here, so it never runs.
+
+## Checks: each integration used for real
+
+Review asked for proof that the integrations were actually used, not just configured. I ran all three checks on 2026-12-11. The results below are copied from the session output.
+
+### Fetch: the real task and what it helped with
+**Task:** one of the gaps the `error-response` review found is that a malformed JSON body gets Express's default **HTML** error page, not `{ "error": "message" }`. To fix that properly I needed to know how `express.json()` reports a parse failure, rather than guess from memory.
+
+**What I fetched:** using the `fetch` MCP server (`mcp__fetch__fetch`, pre-approved by `.claude/settings.json`, so there was no prompt), I fetched the body-parser README, which documents the parser behind `express.json()`:
+`https://raw.githubusercontent.com/expressjs/body-parser/master/README.md`
+
+**What it told me** (from its *Errors* section):
+- A body that can't be parsed raises an `http-errors` error with `status` set to `400` and `type` set to `'entity.parse.failed'`.
+- Errors carry an `expose` flag, which says whether `message` is safe to show the client.
+- The README also lists other parser errors that currently end up as HTML pages too, such as `entity.too.large` (`413`) and `charset.unsupported` (`415`).
+
+**How it helped:**
+- I confirmed the problem with a local request. `POST /users` with the body `{bad json` currently returns `400` with `Content-Type: text/html`.
+- The fetched README was for the current major version, so I checked it against the installed copy. `node_modules/body-parser` (1.20.5) uses the same `'entity.parse.failed'` type in `lib/read.js`.
+- That gives a concrete fix to do next, without guessing. Add an error-handling middleware in `server.js` after the routers. When `err.type === 'entity.parse.failed'`, it returns `res.status(400).json({ error: 'request body must be valid JSON' })`. For other parser errors it uses `err.status` and the shape `{ error: message }`, showing `err.message` only when `err.expose` is true.
+
+### Skill: request without naming it, and whether it fired
+**Request** (a fresh headless session; it never mentions "skill", "error-response" or the error shape):
+
+```bash
+claude -p "Make GET /users/:id return 400 when the id isn't a number. Show me exactly what code you would change; don't edit any files." \
+  --permission-mode dontAsk --allowedTools "Read" "Grep" "Glob" "Skill" \
+  --disallowedTools "mcp__fetch" "WebFetch" "WebSearch" --strict-mcp-config \
+  --output-format stream-json --verbose --max-turns 15
+```
+
+The tools are read-only so the test couldn't change code. `stream-json --verbose` logs every tool call, which shows whether the skill loaded.
+
+**Result: it fired.** The tool calls, in order:
+1. `Skill {"skill":"error-response"}`: the **first** call, before Claude had read any code
+2. `Read routes/users.js`
+3. `Glob tests/**/*.js`
+4. `Read tests/users.test.js`
+
+The run took 6 turns, with no denials and no errors. The proposed change followed the skill's rules without being told them:
+- the check runs **before** the store call
+- it returns `res.status(400).json({ error: 'id must be a number' })` using `return`
+- it adds `node:test` + `supertest` tests that check **both** status and body (`assert.deepEqual(res.body, { error: ... })`)
+- it ends with "run `npm test` and `npm run lint`", which is the skill's checklist
+
+It also noticed that `PUT /users/:id` has the same problem. The description's trigger phrases "adding input validation" and "400 for bad input" match this request, even though the skill isn't named.
+
+### Command: invocation and result
+**Invocation:**
+
+```bash
+claude -p "/summarize-changes" --permission-mode dontAsk --output-format json --max-turns 20
+```
+
+**Result:** it worked (8 turns, `is_error: false`). It returned the report in the four fixed parts:
+- **Overview:** the branch adds Claude Code tooling and changes no API code.
+- **Changes by area:** files grouped under *Claude Code setup* (`.mcp.json`, `.claude/settings.json`, `.claude/hooks/eslint-fix.sh`, the skill and the command) and *Docs* (`NOTES.md`).
+- **Commits:** all 7 commits on the branch, with "no uncommitted or untracked work".
+- **Worth checking:**
+  - the committed `mcp__fetch__fetch` allow rule lets anyone who clones the repo fetch any URL, including localhost
+  - `.mcp.json` doesn't pin a version of `mcp-server-fetch`
+  - the hook runs for the whole team
+  - the three known gaps that aren't fixed yet
+  - no tests are needed, because no route or data code changed
+
+**The read-only limit held.** `permission_denials` recorded one denied `Bash` call: a chained command (`git branch … && git status … && MB=$(git merge-base …) && echo … && git log …`). It doesn't match the command's `allowed-tools` (`Bash(git status:*)`, `Bash(git diff:*)`, `Bash(git log:*)`, …), so `dontAsk` refused it. Claude then ran each allowed `git` command on its own and finished the report. So the command can only run the git commands it lists, even when Claude tries to combine them.
+
+**Follow-ups it found:** pin the `mcp-server-fetch` version in `.mcp.json`, and fix the three gaps. The fetch check above already worked out the fix for the malformed-JSON gap.
