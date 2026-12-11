@@ -100,9 +100,9 @@ It is **read-only**: `allowed-tools` only lets it run `git status`, `diff`, `log
 ## Hook: auto-format after edits
 
 ### What hook did you set?
-I added an **auto-format after edits** hook in the project's `.claude/settings.json`. That file is committed, so the hook applies to everyone working on the repo.
+I added an **auto-format after edits** hook in the project's `.claude/settings.json`. The logic lives in a script, `.claude/hooks/eslint-fix.sh`. Both files are committed, so the hook applies to everyone working on the repo.
 
-> **Auto-format after edits:** after Claude edits or writes a JavaScript file in this project, run `eslint --fix` on it, so the auto-fixable lint rules from `eslint.config.js` are applied straight away. It's silent and never blocks an edit.
+> **Auto-format after edits:** after Claude edits or writes a JavaScript file in this project, run `eslint --fix` on it, so the auto-fixable lint rules from `eslint.config.js` are applied straight away. It's silent when it works, never undoes an edit, and reports when the fix step fails.
 
 ```json
 "hooks": {
@@ -112,7 +112,7 @@ I added an **auto-format after edits** hook in the project's `.claude/settings.j
       "hooks": [
         {
           "type": "command",
-          "command": "f=$(jq -r \".tool_input.file_path // .tool_response.filePath // empty\"); case \"$f\" in ... *.js|*.cjs|*.mjs) cd \"$CLAUDE_PROJECT_DIR\" && npx --no-install eslint --fix \"$f\" ;; esac >/dev/null 2>&1 || true",
+          "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/eslint-fix.sh",
           "timeout": 30,
           "statusMessage": "Auto-formatting edited file with ESLint --fix"
         }
@@ -125,14 +125,21 @@ I added an **auto-format after edits** hook in the project's `.claude/settings.j
 How it works:
 1. It reads the edited file's path from the JSON that Claude Code sends to the hook on stdin.
 2. It only acts on `.js`, `.cjs` and `.mjs` files inside the project and skips `node_modules/`. Markdown, JSON and other files are left alone.
-3. It runs the project's own ESLint (`npx --no-install eslint --fix`) on that one file. It doesn't download anything, and if `npm install` hasn't been run it quietly does nothing.
+3. It runs the project's own ESLint (`npx --no-install eslint --fix`) on that one file, so it never downloads anything.
+4. The exit code says what happened (see below), so failures are no longer hidden.
 
 Hooks have no `description` field. An unknown key could make Claude Code ignore the whole settings file, so the description lives in `statusMessage`, which is shown while the hook runs.
 
 ### Does it react or prevent?
-**It reacts.** The hook runs *after* the edit has already happened and fixes up the result. It never stops or rejects an edit:
-- It ends with `|| true`, so it always exits `0`. If ESLint finds problems it can't auto-fix, the edit still stands.
-- Its output is thrown away (`>/dev/null 2>&1`), so it's silent when it works. Claude Code tells Claude the file was changed by the hook, so later edits work from the fixed version.
+**It reacts.** The hook runs *after* the edit has already happened and fixes up the result. It can't stop or roll back an edit, but it **does report failures**:
+
+| Outcome | Exit | What happens |
+| --- | --- | --- |
+| Not a project JS file, or ESLint fixed or accepted it | `0` | Silent. Claude Code tells Claude the file was changed, so later edits work from the fixed version. |
+| ESLint isn't installed (`npm install` not run) | `1` | Non-blocking error: the message is shown to the user, and Claude carries on. |
+| ESLint left problems it can't auto-fix, or crashed (bad config etc.) | `2` | ESLint's output is **sent back to Claude** as feedback, so it can fix the remaining problems. The edit itself still stands. |
+
+- An earlier version ended in `>/dev/null 2>&1 || true`, which threw away all output and always exited `0`. A failed formatting step, or problems ESLint couldn't fix, looked exactly like success. Review flagged this, so the hook now reports both cases.
 - A **preventing** hook would be a `PreToolUse` hook. It runs *before* the tool and can deny the call, e.g. to block writes to `.env` or block `rm -rf`. That's not what's needed here: formatting can only be applied to content that already exists.
 
 ### On which event?
@@ -141,13 +148,15 @@ Hooks have no `description` field. An unknown key could make Claude Code ignore 
 - `Write|Edit` limits it to Claude's file-changing tools: `Write` creates or overwrites a file, `Edit` changes part of one. Reads, searches, Bash commands and MCP calls don't trigger it.
 
 ### How I checked it
-- **Direct test:** I sent the hook the same JSON Claude Code sends it for a test file containing `if (!!x)`, and ESLint rewrote it to `if (x)`.
-- **Real edit:** I used the `Edit` tool to add `if (!!req)` to `routes/health.js`. The hook fired and fixed it to `if (req)`, and I then reverted the file.
+- **Fixable problem:** I sent the script the same JSON Claude Code sends it, for a test file containing `if (!!x)`. ESLint rewrote it to `if (x)`, and the script exited `0` with no output.
+- **Unfixable problem:** for a file using an undefined variable, the script exited `2` and printed ESLint's `no-undef` error, which Claude would get as feedback.
+- **Files it should skip:** `NOTES.md` and a `.js` path outside the project exited `0` with nothing run.
+- **Real edit (first version):** I used the `Edit` tool to add `if (!!req)` to `routes/health.js`. The hook fired and fixed it to `if (req)`, and I then reverted the file.
 - **Settings file:** `jq -e` confirmed `.claude/settings.json` is still valid JSON with the hook in the right place.
 
 ### Limitations
-- ESLint 9's recommended rules no longer include style rules such as semicolons, quotes or indentation. So `--fix` applies fixes like removing a double negation (`!!x` → `x`) rather than reflowing layout. For full formatting, Prettier could be added later and run from the same hook.
-- It needs `npm install` to have been run; without it the hook does nothing.
+- ESLint 9's recommended rules no longer include style rules such as semicolons, quotes or indentation. So `--fix` applies fixes like removing a double negation (`!!x` → `x`) rather than reflowing layout. For full formatting, Prettier could be added later and run from the same script.
+- It needs `npm install` to have been run. Without it the hook reports that ESLint is missing and does nothing else.
 - To review or turn it off: `/hooks`.
 
 ## Headless run: error-response audit
@@ -160,6 +169,8 @@ claude -p "Using the error-response skill's rules, list every error response in 
 Return only a JSON array of objects: {endpoint, status, body, file, line, follows_convention, note}. No prose." \
   --permission-mode dontAsk \
   --allowedTools "Read" "Grep" "Glob" "Skill(error-response)" \
+  --disallowedTools "mcp__fetch" "WebFetch" "WebSearch" \
+  --strict-mcp-config \
   --output-format json \
   --max-turns 10 \
   | jq -r '.result'
@@ -171,19 +182,31 @@ Return only a JSON array of objects: {endpoint, status, body, file, line, follow
 - **`--output-format json` + `jq -r '.result'`:** with JSON output, Claude Code wraps its answer in an envelope that also holds metadata such as the session id, cost, number of turns and whether it ended in an error. `jq -r '.result'` pulls out only Claude's final answer, which is the JSON array.
 
 ### What did you lock down?
-A headless run has no one watching to approve tool calls, so the limits have to be set before it starts:
+A headless run has no one watching to approve tool calls, so the limits have to be set before it starts. The audit only needs to read and search the repo and load one skill, so that is all the run is allowed to do:
 
 | Flag | What it locks down |
 | --- | --- |
-| `--permission-mode dontAsk` | **Never prompt.** A tool call that isn't pre-approved is **denied automatically** instead of waiting for an answer that will never come. The run can't hang, and it can't do anything it wasn't allowed to do in advance. |
+| `--permission-mode dontAsk` | **Never prompt.** A tool call that isn't pre-approved is **denied automatically** instead of waiting for an answer that will never come. The run can't hang. |
 | `--allowedTools "Read" "Grep" "Glob"` | **Read-only access.** Claude can read and search files but has no `Edit`, `Write` or `Bash`, so it can't change files, run commands, install packages or commit. |
 | `"Skill(error-response)"` | **One skill only.** Exactly this project skill may be loaded, not every skill that is available. |
+| `--disallowedTools "mcp__fetch" "WebFetch" "WebSearch"` | **No network.** The committed `.claude/settings.json` pre-approves `mcp__fetch__fetch` for interactive work, and `--allowedTools` is **added to** those project rules, not used in place of them. On its own it would leave fetch available. Deny rules beat allow rules, so `mcp__fetch` (every tool on the fetch server) is removed for this run. The built-in web tools are denied explicitly too, so the intent is clear and doesn't depend on `dontAsk`. |
+| `--strict-mcp-config` | **No MCP servers at all.** Only servers passed with `--mcp-config` are loaded, and none are passed, so the project's `.mcp.json` servers aren't even started. This backs up the deny rule: fetch is gone even if another allow rule shows up later. |
 | `--max-turns 10` | **Bounded run.** Caps the number of agent turns, which limits time and cost and stops a runaway loop. The audit only touches a few files, so 10 turns is enough. |
 | Prompt: "Return only a JSON array… No prose." | **Output contract.** Pins the format so whatever reads the output gets the same structure every time. |
 
-Together these make the run **safe to run unattended**, for example in CI or a pre-commit script. In the worst case it reads files in the repo and prints a wrong report. It can't change anything.
+Together these make the run **safe to run unattended**, for example in CI or a pre-commit script. In the worst case it reads files in the repo and prints a wrong report. It can't change anything or reach the network.
 
-What the flags *don't* lock down:
-- **Project settings still apply.** `--allowedTools` is added to the rules in `.claude/settings.json`, not used in place of them. That file pre-approves `mcp__fetch__fetch`, so the headless run could still fetch URLs (read-only, but a way out to the network). To close it, add `--disallowedTools "mcp__fetch__fetch"`: deny rules beat allow rules.
-- **The output isn't checked.** The JSON format is only requested in the prompt, not enforced. If the model wraps the array in a code fence or adds a sentence, `.result` won't parse. A CI step should check it first, e.g. `... | jq -r '.result' | jq -e 'type == "array"'`, and should also check the envelope's `is_error` field.
+#### How I checked that fetch is unavailable
+I ran a probe prompt ("use the fetch tool to fetch https://example.com and reply with the page title, or BLOCKED") with the same lock-down flags and checked the JSON envelope:
+
+| Configuration | Result | `permission_denials` |
+| --- | --- | --- |
+| Original flags (no deny rule) | `"Example Domain"`: **fetch worked**, which confirms the gap review found | none |
+| `+ --disallowedTools "mcp__fetch"` | `"BLOCKED"` | `WebFetch` (the model tried the built-in tool as a fallback, and that was refused) |
+| `+ --disallowedTools "mcp__fetch"` `+ --strict-mcp-config` | `"BLOCKED"` | `WebFetch` |
+
+The final command also denies `WebFetch` and `WebSearch` explicitly. That fallback attempt is the reason they're listed rather than left to `dontAsk`.
+
+#### Still worth knowing
+- **The output isn't checked.** The JSON format is only requested in the prompt, not enforced. If the model wraps the array in a code fence or adds a sentence, `.result` won't parse. This happened when I re-ran the final command: the array came back wrapped in a ```` ```json ```` fence. A CI step should check it first, e.g. `... | jq -r '.result' | jq -e 'type == "array"'`, and should also check the envelope's `is_error` field.
 - **Hooks don't come into play.** The auto-format `PostToolUse` hook only fires on `Write|Edit`, and neither tool is allowed here, so it never runs.
