@@ -3,5 +3,20 @@
     "allow": [
       "mcp__fetch__fetch"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r \".tool_input.file_path // .tool_response.filePath // empty\"); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/node_modules/*) ;; \"$CLAUDE_PROJECT_DIR\"/*.js|\"$CLAUDE_PROJECT_DIR\"/*.cjs|\"$CLAUDE_PROJECT_DIR\"/*.mjs) cd \"$CLAUDE_PROJECT_DIR\" && npx --no-install eslint --fix \"$f\" ;; esac >/dev/null 2>&1 || true",
+            "timeout": 30,
+            "statusMessage": "Auto-formatting edited file with ESLint --fix"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -96,3 +96,56 @@ It is **read-only**: `allowed-tools` only lets it run `git status`, `diff`, `log
   - tests for new behaviour
 - **Safe to run anytime:** the `git` commands it is allowed to run don't ask for permission, and none of them can change the repo. That makes it fast and safe to run before any commit.
 - **Shared with the team:** it lives in `.claude/commands/` and is committed, so everyone on the project gets the same shortcut and the same report format.
+
+## Hook: auto-format after edits
+
+### What hook did you set?
+I added an **auto-format after edits** hook in the project's `.claude/settings.json`. That file is committed, so the hook applies to everyone working on the repo.
+
+> **Auto-format after edits:** after Claude edits or writes a JavaScript file in this project, run `eslint --fix` on it, so the auto-fixable lint rules from `eslint.config.js` are applied straight away. It's silent and never blocks an edit.
+
+```json
+"hooks": {
+  "PostToolUse": [
+    {
+      "matcher": "Write|Edit",
+      "hooks": [
+        {
+          "type": "command",
+          "command": "f=$(jq -r \".tool_input.file_path // .tool_response.filePath // empty\"); case \"$f\" in ... *.js|*.cjs|*.mjs) cd \"$CLAUDE_PROJECT_DIR\" && npx --no-install eslint --fix \"$f\" ;; esac >/dev/null 2>&1 || true",
+          "timeout": 30,
+          "statusMessage": "Auto-formatting edited file with ESLint --fix"
+        }
+      ]
+    }
+  ]
+}
+```
+
+How it works:
+1. It reads the edited file's path from the JSON that Claude Code sends to the hook on stdin.
+2. It only acts on `.js`, `.cjs` and `.mjs` files inside the project and skips `node_modules/`. Markdown, JSON and other files are left alone.
+3. It runs the project's own ESLint (`npx --no-install eslint --fix`) on that one file. It doesn't download anything, and if `npm install` hasn't been run it quietly does nothing.
+
+Hooks have no `description` field. An unknown key could make Claude Code ignore the whole settings file, so the description lives in `statusMessage`, which is shown while the hook runs.
+
+### Does it react or prevent?
+**It reacts.** The hook runs *after* the edit has already happened and fixes up the result. It never stops or rejects an edit:
+- It ends with `|| true`, so it always exits `0`. If ESLint finds problems it can't auto-fix, the edit still stands.
+- Its output is thrown away (`>/dev/null 2>&1`), so it's silent when it works. Claude Code tells Claude the file was changed by the hook, so later edits work from the fixed version.
+- A **preventing** hook would be a `PreToolUse` hook. It runs *before* the tool and can deny the call, e.g. to block writes to `.env` or block `rm -rf`. That's not what's needed here: formatting can only be applied to content that already exists.
+
+### On which event?
+**`PostToolUse`**, with matcher **`Write|Edit`**:
+- `PostToolUse` fires after a tool call **succeeds**, so the hook always sees the final file on disk.
+- `Write|Edit` limits it to Claude's file-changing tools: `Write` creates or overwrites a file, `Edit` changes part of one. Reads, searches, Bash commands and MCP calls don't trigger it.
+
+### How I checked it
+- **Direct test:** I sent the hook the same JSON Claude Code sends it for a test file containing `if (!!x)`, and ESLint rewrote it to `if (x)`.
+- **Real edit:** I used the `Edit` tool to add `if (!!req)` to `routes/health.js`. The hook fired and fixed it to `if (req)`, and I then reverted the file.
+- **Settings file:** `jq -e` confirmed `.claude/settings.json` is still valid JSON with the hook in the right place.
+
+### Limitations
+- ESLint 9's recommended rules no longer include style rules such as semicolons, quotes or indentation. So `--fix` applies fixes like removing a double negation (`!!x` → `x`) rather than reflowing layout. For full formatting, Prettier could be added later and run from the same hook.
+- It needs `npm install` to have been run; without it the hook does nothing.
+- To review or turn it off: `/hooks`.
