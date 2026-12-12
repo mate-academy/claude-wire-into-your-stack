@@ -10,4 +10,8 @@
 
 Verified the repository and independent local fixtures with Node. The fixture exercises the actual stdio MCP initialization, discovery and API reference result, rejects attempts to pass a file path or use other tools, and invokes the exact configured hook on both valid and invalid route syntax. It confirms the project allowlist contains only the read-only MCP tool. The hook fixture does not change any tracked application file.
 
-No model requests were made, so automatic skill triggering, the live slash-command response and the hosted Claude headless run were not verified. Nothing was forked, pushed, or submitted.
+The initial offline run did not send model requests. See the follow-up verification below.
+
+## Follow-up verification, December 12, 2026
+
+In a scoped Claude Code 2.1.345 headless session, the read-only documentation MCP tool returned the documented GET /health endpoint and its 200 response. Claude then discovered and loaded the course-api-route skill without naming it in the prompt, and invoked the route-check command for users. The command reviewed router ownership, store access, request validation, response conventions and test coverage without changing application code. Only the expected MCP tool, Skill, Read and one disposable fixture path were requested. The Write was not approved in the headless session, so the live hook was not verified. Direct fixture tests for the hook and MCP still passed in the offline run documented above.
