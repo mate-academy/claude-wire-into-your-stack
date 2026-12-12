@@ -17,6 +17,11 @@ input.on('line', (line) => {
   if (!request || request.jsonrpc !== '2.0' || typeof request.method !== 'string') {
     return fail(request?.id ?? null, -32600, 'Invalid request');
   }
+  if (request.method === 'exit' && request.id == null) {
+    input.close();
+    process.stdout.write('', () => process.exit(0));
+    return;
+  }
   if (request.id == null) return;
   const { id, method, params } = request;
   switch (method) {
