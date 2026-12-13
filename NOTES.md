@@ -22,4 +22,16 @@ claude -p "Check that docs/api.md matches routes/ and list any mismatches" --all
 Only reading and searching are pre-approved, so it cannot edit files or run commands.
 
 ## What was checked
-The hook script was run directly: it returns exit code 2 for a file with an unused variable and 0 for a clean file. Both JSON files parse. The server, the skill, the command, the hook inside a session and the headless run have not been verified yet.
+Each check ran as a `claude -p` session on a throwaway copy of the project.
+
+| Check | Result |
+|---|---|
+| Server | `docs` connected. Claude read `api.md` with `mcp__docs__read_text_file` and listed the endpoints. A first try at the wrong path failed, then it used `docs/api.md`. |
+| Command | `/review-route users` reported PASS on 4 items and FAIL on tests: no test for `GET /users/:id` returning 200, `POST` returning 400 or `PUT` returning 400. |
+| Skill | "Add a DELETE /users/:id endpoint", without naming the skill, triggered `express-route`. Claude changed the store, route, tests and docs; 7 tests passed and lint was clean. |
+| Hook | The `PostToolUse` hook fired inside the session: exit code 2 with `'unused' is assigned a value but never used` for `routes/health.js`. It also caught an unused helper during the skill run. |
+| Headless | The command above reported that `docs/api.md` matches `routes/`. It only read files. The copy still held the changes from the two previous checks. |
+
+The copy was not a trusted folder, so Claude Code ignored the `permissions.allow` entries in these runs. They do not show the allow rule itself in effect.
+
+The changes made during the checks stayed in the copy; none are part of this branch.
