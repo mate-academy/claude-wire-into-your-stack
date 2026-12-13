@@ -1,7 +1,7 @@
 # NOTES: wiring Claude into the course API
 
 ## Server (MCP)
-The official filesystem server (`docs` in `.mcp.json`, version pinned), limited to `./docs`, so Claude can read the API reference. It needs no credentials. `permissions.allow` covers only `read_text_file`, `list_directory` and `search_files`; the writing tools are denied.
+The official filesystem server (`docs` in `.mcp.json`), limited to `./docs`, so Claude can read the API reference. It needs no credentials. `permissions.allow` pre-approves only `read_text_file`, `list_directory` and `search_files`. Leaving a tool off that list does not block it: Claude may still ask to use it. The writing tools (`write_file`, `edit_file`, `move_file`, `create_directory`) are blocked by a separate `permissions.deny` rule.
 
 ## Skill
 `express-route` captures how an endpoint is built here: store helper first, validation and `{ "error": "message" }` in the route, status codes, tests and `docs/api.md`. The description names the actions ("add, extend or modify a route, endpoint or resource") and the HTTP verbs so it fires on endpoint work, and excludes general questions about the code.
