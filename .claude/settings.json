@@ -12,7 +12,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "grep -qE 'git push.*(--force|-f)|rm -rf' && { echo 'Blocked by project hook: destructive command is not allowed.' >&2; exit 2; } || exit 0"
+            "command": "if grep -qE 'git push.*(--force|-f)|rm -rf'; then echo 'Blocked by project hook: destructive command is not allowed.' >&2; exit 2; fi"
           }
         ]
       }
