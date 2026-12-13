@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "course-docs": {
+      "command": "node",
+      "args": [
+        ".claude/mcp/course-docs.cjs"
+      ]
+    }
+  }
+}

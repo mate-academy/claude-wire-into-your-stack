@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__course-docs__read_api_reference"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/check-route-syntax.cjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
