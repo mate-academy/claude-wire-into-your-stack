@@ -8,7 +8,7 @@
         "@modelcontextprotocol/server-memory"
       ],
       "env": {
-        "MEMORY_FILE_PATH": "${USERPROFILE}/claude-memory.jsonl"
+        "MEMORY_FILE_PATH": "${CLAUDE_MEMORY_FILE}"
       }
     }
   }

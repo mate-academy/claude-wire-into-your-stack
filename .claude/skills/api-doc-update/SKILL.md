@@ -1,6 +1,6 @@
 ---
 name: api-doc-update
-description:  Use when asked to update the api document.
+description: Update this project's docs/api.md when its API routes or base URL are added, changed, or removed. Not for other API documents.
 ---
 
-Scan the application and update docs/api.md if base url changed and/or endpoints were updated/added/remove.
+Compare the base URL and the routes in `server.js` and `routes/` with `docs/api.md`. Update `docs/api.md` only where routes or the base URL were added, changed, or removed.
