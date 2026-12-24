@@ -1,0 +1,30 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__local-docs__read_file"
+    ],
+    "deny": [
+      "mcp__local-docs__write_file",
+      "mcp__local-docs__edit_file",
+      "mcp__local-docs__move_file",
+      "mcp__local-docs__create_directory",
+      "mcp__local-docs__append_file",
+      "mcp__local-docs__copy_file",
+      "mcp__local-docs__delete_file",
+      "mcp__local-docs__delete_directory"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/lint.js\""
+          }
+        ]
+      }
+    ]
+  }
+}
