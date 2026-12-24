@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "local-docs": {
+      "type": "stdio",
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "E:\\Code\\Claude\\ProjectDocs"
+      ],
+      "env": {}
+    }
+  }
+}
