@@ -1,0 +1,21 @@
+﻿{
+  "permissions": {
+    "allow": [
+      "mcp__docs__read_text_file",
+      "mcp__docs__list_directory"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const d = JSON.parse(require('fs').readFileSync(0,'utf8')); const cmd = (d.tool_input && d.tool_input.command) || ''; if (/rm\\s+-rf|git\\s+push\\s+(--force|-f)/.test(cmd)) { console.error('Blocked dangerous command'); process.exit(2); }\""
+          }
+        ]
+      }
+    ]
+  }
+}
