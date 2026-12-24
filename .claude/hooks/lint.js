@@ -19,12 +19,6 @@ process.stdin.on('end', () => {
   if (!/^(server\.js$|(routes|db|tests)\/)/.test(relative)) return;
 
   const eslint = path.join(root, 'node_modules', 'eslint', 'bin', 'eslint.js');
-  if (!fs.existsSync(eslint)) {
-    // Exit code 1 shows the message without asking Claude to fix anything.
-    process.stderr.write('Lint skipped: ESLint is not installed. Run `npm ci`.\n');
-    process.exitCode = 1;
-    return;
-  }
   const result = spawnSync(process.execPath, [eslint, relative], {
     cwd: root,
     encoding: 'utf8',
