@@ -28,10 +28,10 @@ And against the stricter rules in `.claude/skills/add-resource-route/SKILL.md`:
 - Store changes keep seed data and `reset()` correct, and new helpers are exported.
 - Tests use `node:test` and supertest, call `store.reset()` in `beforeEach`, and cover the happy path, 400 (including a missing body and a wrongly typed field), and 404.
 
-If the diff contains no route, store or test changes (for example only docs or config), say so and review it only for obvious mistakes.
+If the diff contains no route, store or test changes (for example only docs or config), say so and review it only for obvious mistakes. The report still ends with the `npm test` and `npm run lint` results.
 
 ## Scope of findings
-- Do not report untracked or uncommitted files as findings. If the working tree is not clean, add a single "Working tree" line listing what is uncommitted, and nothing more.
+- Do not report untracked or uncommitted files as findings. If the working tree is not clean, add a single "Working tree" line listing what is uncommitted, and no per-file findings about them. This only limits findings: the final `npm test` and `npm run lint` results are still required in every case, including a dirty working tree.
 - Skip purely cosmetic issues (whitespace, trailing newlines, formatting) unless they make `npm run lint` fail.
 
 ## Report
@@ -40,4 +40,4 @@ Group findings under these headings, omitting any that are empty:
 - **Should fix**: violates a skill rule or leaves a test gap.
 - **Fine**: one line on what was checked and passed.
 
-Give each finding a `file:line` reference and a one-sentence reason. End with the `npm test` and `npm run lint` results, stated exactly (pass or fail, with counts). Do not pad the report: if nothing is wrong, say so.
+Give each finding a `file:line` reference and a one-sentence reason. End with the `npm test` and `npm run lint` results, stated exactly (pass or fail, with counts). The test and lint results always come last and take precedence over any rule that limits what else to report. Do not pad the report: if nothing is wrong, say so.
