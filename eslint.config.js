@@ -16,6 +16,8 @@ module.exports = [
     },
     rules: {
       'no-unused-vars': ['warn', { argsIgnorePattern: '^(req|res|next)$' }],
+      semi: ['error', 'always'],
+      quotes: ['error', 'single'],
     },
   },
 ];
