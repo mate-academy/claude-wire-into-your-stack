@@ -13,7 +13,7 @@ Every endpoint here follows the same path: store helper, route with validation a
 Checked: "Add DELETE /users/:id to the API." loaded the skill without naming it. "What does GET /health return?" did not. The endpoint from that test is not in this branch.
 
 ## Command: `/review-changes [base-ref]`
-Reviews the current changes against the conventions in `CLAUDE.md` before a pull request. It is worth a shortcut because the same checklist applies to every change. `$ARGUMENTS` picks the base to compare with (default `main`). The prompt says not to edit files.
+Reviews the current changes against the conventions in `CLAUDE.md` before a pull request. It is worth a shortcut because the same checklist applies to every change. `$ARGUMENTS` picks the base to compare with (default `origin/main`). The prompt says not to edit files.
 
 ## Hook: lint after edits
 `PostToolUse` on `Edit|Write`, running `.claude/hooks/lint-edited.js`. It **reacts**: after Claude edits a file that `npm run lint` covers, it runs `eslint --fix` on that file. If errors remain it exits 2, which hands them back to Claude. It is written in Node so it needs no `jq` or shell features. It needs `npm ci` first and says so if ESLint is missing. It does not see files written by shell commands; CI still catches those.

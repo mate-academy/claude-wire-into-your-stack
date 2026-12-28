@@ -6,7 +6,7 @@ allowed-tools: Read, Grep, Glob, Bash(git status:*), Bash(git diff:*), Bash(git 
 
 Review the changes in this repository against the project's conventions. Do not edit any file.
 
-Base to compare with: `$ARGUMENTS` (if empty, use `main`).
+Base to compare with: `$ARGUMENTS` (if empty, use `origin/main`).
 
 Look at `git diff <base>` (committed and uncommitted changes) and `git status` for untracked files, and read any new file in full.
 
