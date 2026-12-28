@@ -5,6 +5,7 @@ allowed-tools: Read, Grep, Glob, Bash(git diff:*), Bash(git status:*), Bash(git 
 ---
 
 Review the changes on this branch against the project's conventions. Do not edit any files.
+Run each shell command below as its own call, without chaining, so it matches the allowed tools.
 
 Base branch: $ARGUMENTS (if that is blank, use `main`).
 
