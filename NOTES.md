@@ -1,33 +1,39 @@
 # Notes
 
-Setup: run `npm ci`, have [uv](https://docs.astral.sh/uv/) installed (the MCP server runs through `uvx`), and accept Claude Code's trust prompt. The project's permission rule is ignored until the folder is trusted.
+## Try it on a fresh clone
 
-## Server
+You need Node and [uv](https://docs.astral.sh/uv/) (the MCP server runs through `uvx`). Run `npm ci`, open `claude` in the folder, then accept the trust prompt and the `fetch` server. The permission rule is ignored until the folder is trusted.
 
-I connected `fetch` (`mcp-server-fetch`) in `.mcp.json`. The project depends on Express, so Claude can read the current docs instead of relying on memory, and it needs no credentials. The permission rule allows one tool, `mcp__fetch__fetch`, not the whole server.
+| Piece | Try | Expect |
+|---|---|---|
+| Server | "Fetch the Express error handling guide and summarise it" | `mcp__fetch__fetch` runs |
+| Skill | "Add a DELETE /users/:id endpoint" | `api-route` loads without being named |
+| Command | `/review-changes` | A checklist table, then lint and test results |
+| Hook | "Create db/scratch.js containing only `missingThing();`" | ESLint's `no-undef` error goes back to Claude |
 
-I used it to compare Express's error-handling guide with this API. That showed two things:
+## Which server did you connect, why is it useful here, and what did your permission rule allow?
 
-- The guide covers Express 5, which forwards rejected `async` handlers to the error handler. This repo uses Express 4, which does not. The skill now says so.
-- Express's default error handler returns HTML. I confirmed that malformed JSON (400) and unknown URLs (404) return HTML here, not `{ "error": "message" }`. I left this unfixed because this project does not change the app's behaviour.
+I connected `fetch` at project scope in `.mcp.json`. It lets Claude read the current Express docs while working on this API, and it needs no credentials. The rule in `.claude/settings.json` allows only `mcp__fetch__fetch`, not the whole server.
 
-## Skill
+I used it to compare Express's error-handling guide with this repo. The guide covers Express 5, which handles rejected `async` handlers automatically; this repo uses Express 4, which does not, so the skill now warns about it.
 
-`api-route` captures how an endpoint is written here: store helper, route, validation, tests, docs, and the status codes and error shape. The description names the trigger (adding or changing an endpoint), gives example requests, and lists what it is not for.
+## What repeated way of working did your skill capture, and how did you word the description so it fires?
 
-"Add a DELETE /users/:id endpoint." triggered it without naming it, and the result followed the conventions. "What does PUT /users/:id return when the user is missing?" did not trigger it. I ran both in throwaway clones, so that endpoint is not in this branch.
+`api-route` captures how an endpoint is written here: store helper, route, validation, tests and docs, plus the status codes and the `{ "error": "message" }` shape. The description says when to use it (adding or changing an endpoint), gives example requests, and lists what it is not for.
 
-## Command
+It fired on "Add a DELETE /users/:id endpoint." and stayed quiet on "What does PUT /users/:id return when the user is missing?". I tested in throwaway clones, so that endpoint is not in this branch.
 
-`/review-changes [base]` reviews the branch against the project's checklist, then runs lint and tests. The base defaults to `main`. It is worth a shortcut because the same check is needed before every pull request, and a saved prompt keeps the checklist the same for everyone. It reports only and is told not to edit files.
+## What command did you add, and what makes it worth a shortcut?
 
-## Hook
+`/review-changes [base]` reviews the branch against the project's checklist, then runs lint and tests. The optional base goes in through `$ARGUMENTS` and defaults to `main`. The same check is needed before every pull request, and saving it means everyone uses the same checklist.
 
-A `PostToolUse` hook on `Edit|Write` runs ESLint with `--fix` on the edited file, in the same folders as `npm run lint`. It reacts rather than prevents: a lint error is cheap to correct, so it is enough to send it straight back to Claude (exit code 2). To test it, I had Claude write a file calling an undefined function, and the `no-undef` error came back immediately. It does not see files changed through shell commands; CI lint covers those.
+## What hook did you set, does it react or prevent, and on which event?
 
-## Headless run
+It reacts, on `PostToolUse`, with the matcher `Edit|Write`. It runs ESLint with `--fix` on the file Claude just edited and sends any remaining error back to Claude. I chose to react because a lint error is cheap to fix, so blocking the edit is not needed. When Claude wrote a file calling an undefined function, the hook reported it immediately.
 
-I ran a check of the API docs against the code:
+## What did you run headless, and what did you lock down?
+
+I checked the API docs against the code:
 
 ```
 claude -p "Compare docs/api.md with server.js, routes/ and db/store.js. List every mismatch in endpoints, status codes or response bodies with file:line evidence, or say there are none. Do not suggest features." \
@@ -35,4 +41,6 @@ claude -p "Compare docs/api.md with server.js, routes/ and db/store.js. List eve
   --permission-mode dontAsk --strict-mcp-config
 ```
 
-The task only needs to read, so it gets no shell, edit or network tools. `--allowedTools` pre-approves tools but does not remove the others, so `--tools` limits what exists, `dontAsk` denies anything not approved, and `--strict-mcp-config` loads no MCP servers. It found that the documented endpoints match the code, with one mismatch: the HTML error responses described above.
+The task only reads, so it gets three read tools and no shell, edit or network access. `--allowedTools` approves tools without removing the rest, so `--tools` limits which built-in tools exist, `dontAsk` denies anything not approved, and `--strict-mcp-config` loads no MCP servers.
+
+The endpoints matched the docs, with one mismatch: malformed JSON and unknown URLs return Express's default HTML error, not the documented JSON. I left it unfixed because this project does not change what the app does.
