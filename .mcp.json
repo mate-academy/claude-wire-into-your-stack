@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": ["--no-build-package", "cryptography", "mcp-server-fetch"]
+    }
+  }
+}
