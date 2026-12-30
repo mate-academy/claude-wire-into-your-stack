@@ -1,5 +1,18 @@
 {
   "permissions": {
     "allow": ["mcp__fetch__fetch"]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && npm run --silent lint >&2 || exit 2"
+          }
+        ]
+      }
+    ]
   }
 }
